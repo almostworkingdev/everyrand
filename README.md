@@ -9,7 +9,9 @@ A free, offline Android budget app for South Africans. It runs payday to payday 
 - **Can I afford it?** Type a price and get yes, yes but, or no, with the reason.
 - **Pay changes:** type what actually came in each payday; leftovers and overspending carry over.
 - **Reminders:** eleven optional local notifications, all off by default.
-- **Private:** no account, no bank login, no internet. A backup file you share yourself.
+- **Where it went and past pays:** spending by category this pay, and how each finished pay ended.
+- **Updates itself:** checks GitHub on launch and installs a new version with one tap (your data stays).
+- **Private:** no account, no bank login. The only internet use is the update check. A backup file you share yourself.
 
 ## Run it
 
@@ -32,6 +34,10 @@ npx expo lint
 
 The money and date rules live in `everyrand-app/src/core/` and are covered by unit tests.
 
+## Releases
+
+Every push to `main` builds a signed APK in GitHub Actions and publishes it as a GitHub Release with `latest.json`, which the app checks on launch. The release key lives in `credentials/` (never committed) and in the repo secrets `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`. Losing it means nobody can update; keep a backup.
+
 ## Build for the Play Store
 
 ```bash
@@ -39,7 +45,7 @@ cd everyrand-app
 npx eas-cli@latest build -p android --profile production
 ```
 
-Production builds block the internet permission. Privacy policy: [docs/privacy-policy.md](docs/privacy-policy.md).
+For the Play Store, set `UPDATE_MANIFEST_URL` in `everyrand-app/src/updater.ts` to `''` (Play updates apps itself and doesn't allow self-updating). Privacy policy: [docs/privacy-policy.md](docs/privacy-policy.md).
 
 ## Docs
 

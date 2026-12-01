@@ -200,3 +200,10 @@ The demo's look (green from the R10 note, Bricolage Grotesque for numbers, Instr
 - Create the Google Play developer account ($25) and verify identity.
 - ~~Choose the final app name~~ Done: EveryRand (owner, 2026-12-01).
 - Approve this document.
+
+
+## 11. Changes after v1 (owner, 2026-12-01)
+
+- **Release key:** builds are signed with the owner's own key (kept in `credentials/` and GitHub secrets).
+- **In-app updates:** on launch the app checks `latest.json` on the newest GitHub Release and offers "Update now"; the APK is SHA-256 checked and Android's installer opens. This replaces the earlier "no network calls" constraint: the only network use is this check and download.
+- **Where it went** (spending by category this pay), **past pays** (finished cycles), **edit a spend**.

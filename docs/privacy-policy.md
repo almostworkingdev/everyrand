@@ -6,7 +6,11 @@ EveryRand is a budget app. It does not collect, send or sell any personal inform
 
 ## What the app stores
 
-Your pay settings, spending, bills, savings goals and reminder choices are saved only on your phone, in the app's own storage. The app has no account, no login and no server. Release versions of the app do not have permission to use the internet.
+Your pay settings, spending, bills, savings goals and reminder choices are saved only on your phone, in the app's own storage. The app has no account, no login and no server.
+
+## Updates
+
+When the app opens, it checks GitHub (github.com/almostworkingdev/everyrand) for a newer version, and downloads it only when you tap **Update now**. That check sends nothing about you or your money; GitHub sees an ordinary web request. Versions installed from the Play Store don't do this.
 
 ## Backups
 
