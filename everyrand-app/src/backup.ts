@@ -8,7 +8,7 @@ import * as repo from '@/db/repo';
 /** Writes a backup file and opens the share sheet. The app uploads nothing itself. */
 export async function exportBackup(): Promise<void> {
   const json = await repo.exportAll();
-  const file = new File(Paths.cache, `tot-payday-backup-${toKey(Date.now())}.json`);
+  const file = new File(Paths.cache, `everyrand-backup-${toKey(Date.now())}.json`);
   if (file.exists) file.delete();
   file.create();
   await file.write(json);
@@ -27,6 +27,6 @@ export async function restoreBackup(json: string): Promise<void> {
   try {
     await repo.importAll(json);
   } catch (e) {
-    throw new Error(e instanceof SyntaxError ? 'This file is not a Tot Payday backup.' : (e as Error).message);
+    throw new Error(e instanceof SyntaxError ? 'This file is not an EveryRand backup.' : (e as Error).message);
   }
 }

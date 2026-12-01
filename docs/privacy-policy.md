@@ -1,8 +1,8 @@
-# Tot Payday privacy policy
+# EveryRand privacy policy
 
 Last updated: 1 December 2026
 
-Tot Payday is a budget app. It does not collect, send or sell any personal information.
+EveryRand is a budget app. It does not collect, send or sell any personal information.
 
 ## What the app stores
 
@@ -26,4 +26,4 @@ Uninstalling the app, or clearing its storage in Android settings, deletes every
 
 ## Contact
 
-Open an issue at https://github.com/almostworkingdev/tot-payday/issues.
+Open an issue at https://github.com/almostworkingdev/everyrand/issues.

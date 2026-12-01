@@ -13,7 +13,7 @@ function conn(): SQLite.SQLiteDatabase {
 
 export async function openDb(): Promise<void> {
   if (db) return;
-  db = await SQLite.openDatabaseAsync('tot-payday.db');
+  db = await SQLite.openDatabaseAsync('everyrand.db');
   await db.execAsync(`PRAGMA journal_mode = WAL;\n${CREATE_SQL}\nPRAGMA user_version = ${SCHEMA_VERSION};`);
 }
 
@@ -92,14 +92,14 @@ export const BACKUP_VERSION = 1;
 export async function exportAll(): Promise<string> {
   const data: Record<string, unknown[]> = {};
   for (const t of TABLES) data[t] = await conn().getAllAsync<{ id: string; json: string }>(`SELECT id, json FROM ${t}`);
-  return JSON.stringify({ app: 'tot-payday', version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data });
+  return JSON.stringify({ app: 'everyrand', version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data });
 }
 
-/** Throws if the file is not a Tot Payday backup. Replaces all data. */
+/** Throws if the file is not an EveryRand backup. Replaces all data. */
 export async function importAll(json: string): Promise<void> {
   const parsed = JSON.parse(json);
-  if (parsed?.app !== 'tot-payday' || parsed?.version !== BACKUP_VERSION || typeof parsed.data !== 'object') {
-    throw new Error('This file is not a Tot Payday backup.');
+  if (parsed?.app !== 'everyrand' || parsed?.version !== BACKUP_VERSION || typeof parsed.data !== 'object') {
+    throw new Error('This file is not an EveryRand backup.');
   }
   await conn().withTransactionAsync(async () => {
     for (const t of TABLES) {

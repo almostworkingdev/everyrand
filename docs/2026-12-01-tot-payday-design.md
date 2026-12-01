@@ -1,8 +1,8 @@
-# Tot Payday: design
+# EveryRand: design (working name was Tot Payday)
 
 Date: 2026-12-01
 Status: approved by owner, 2026-12-01
-Clickable demo (web mock of the same logic): https://claude.ai/artifact/AapYHgnM44zXKjchMuEh4Q, source in `tot-payday.html` next to this folder.
+Clickable demo (web mock of the same logic): https://claude.ai/artifact/AapYHgnM44zXKjchMuEh4Q, source in `everyrand-demo.html` next to this folder.
 
 ## 1. Intent and why
 
@@ -198,5 +198,5 @@ The demo's look (green from the R10 note, Bricolage Grotesque for numbers, Instr
 ## 10. Owner tasks (only the owner can do these)
 
 - Create the Google Play developer account ($25) and verify identity.
-- Choose the final app name (working name: Tot Payday).
+- ~~Choose the final app name~~ Done: EveryRand (owner, 2026-12-01).
 - Approve this document.

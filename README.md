@@ -1,4 +1,4 @@
-# Tot Payday
+# EveryRand
 
 A free, offline Android budget app for South Africans. It runs payday to payday and shows one number: what you can safely spend today and still make it to your next pay.
 
@@ -14,7 +14,7 @@ A free, offline Android budget app for South Africans. It runs payday to payday 
 ## Run it
 
 ```bash
-cd tot-payday-app
+cd everyrand-app
 npm install
 npx expo start
 ```
@@ -24,18 +24,18 @@ The app uses native modules (SQLite, notifications), so use a development build:
 ## Test
 
 ```bash
-cd tot-payday-app
+cd everyrand-app
 npm test
 npx tsc --noEmit
 npx expo lint
 ```
 
-The money and date rules live in `tot-payday-app/src/core/` and are covered by unit tests.
+The money and date rules live in `everyrand-app/src/core/` and are covered by unit tests.
 
 ## Build for the Play Store
 
 ```bash
-cd tot-payday-app
+cd everyrand-app
 npx eas-cli@latest build -p android --profile production
 ```
 
@@ -45,4 +45,4 @@ Production builds block the internet permission. Privacy policy: [docs/privacy-p
 
 - Design: [docs/2026-12-01-tot-payday-design.md](docs/2026-12-01-tot-payday-design.md)
 - Build plan: [docs/superpowers/plans/2026-12-01-tot-payday.md](docs/superpowers/plans/2026-12-01-tot-payday.md)
-- Clickable web demo of the logic: [tot-payday.html](tot-payday.html)
+- Clickable web demo of the logic: [everyrand-demo.html](everyrand-demo.html)
