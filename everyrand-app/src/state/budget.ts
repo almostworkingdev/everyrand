@@ -23,6 +23,7 @@ interface BudgetState {
   finishOnboarding(d: OnboardingDraft): Promise<void>;
   addSpend(amount: Cents, category: Category): Promise<Spend>;
   deleteSpend(id: string): Promise<void>;
+  editSpend(id: string, amount: Cents, category: Category): Promise<void>;
   addExtra(amount: Cents): Promise<void>;
   toggleOutPaid(outId: string): Promise<void>;
   upsertOutItem(item: OutItem): Promise<void>;
@@ -125,6 +126,14 @@ export const useBudget = create<BudgetState>((set, get) => {
       commit({ ...L(), spends: L().spends.filter((s) => s.id !== id) });
     },
 
+    async editSpend(id, amount, category) {
+      const cur = L().spends.find((x) => x.id === id);
+      if (!cur) return;
+      const s: Spend = { ...cur, amount, category };
+      await repo.putRow('spends', id, s);
+      commit({ ...L(), spends: L().spends.map((x) => (x.id === id ? s : x)) });
+    },
+
     async addExtra(amount) {
       const e = { id: uid(), cycleId: current().id, amount, at: Date.now() };
       await repo.putRow('extras', e.id, e);
@@ -157,9 +166,9 @@ export const useBudget = create<BudgetState>((set, get) => {
     },
 
     async deleteGoal(id) {
+      // Moves are kept: that money already left the account.
       await repo.deleteRow('goals', id);
-      for (const m of L().moves.filter((x) => x.goalId === id)) await repo.deleteRow('moves', m.id);
-      commit({ ...L(), goals: L().goals.filter((g) => g.id !== id), moves: L().moves.filter((m) => m.goalId !== id) });
+      commit({ ...L(), goals: L().goals.filter((g) => g.id !== id) });
     },
 
     async moveToGoal(goalId) {
@@ -214,8 +223,16 @@ export const useBudget = create<BudgetState>((set, get) => {
 
     async notPaidYet() {
       const l = L();
+      const undone = currentCycle(l.cycles);
       const { cycles, lateKeys } = markLate(l, l.cycles);
-      const next = { ...l, cycles, lateKeys };
+      const reopened = currentCycle(cycles);
+      // Extra money and goal moves recorded in the undone pay belong to the reopened one now.
+      const moveTo = <T extends { cycleId: string }>(xs: T[]) => xs.map((x) => (undone && reopened && x.cycleId === undone.id ? { ...x, cycleId: reopened.id } : x));
+      const extras = moveTo(l.extras);
+      const moves = moveTo(l.moves);
+      for (const e of extras.filter((x, i) => x !== l.extras[i])) await repo.putRow('extras', e.id, e);
+      for (const m of moves.filter((x, i) => x !== l.moves[i])) await repo.putRow('moves', m.id, m);
+      const next = { ...l, cycles, lateKeys, extras, moves };
       await repo.saveCycles(cycles);
       await saveDoc(next);
       commit(next);

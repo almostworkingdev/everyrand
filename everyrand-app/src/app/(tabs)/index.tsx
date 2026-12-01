@@ -9,6 +9,7 @@ import { todayView } from '@/state/view';
 import { Afford, AmountAsk, PayTrack, useNow } from '@/today/parts';
 import { QuickAdd } from '@/today/QuickAdd';
 import { UpdateBanner } from '@/today/UpdateBanner';
+import { PastPaysCard, SpendEditor, WhereItWent } from '@/today/history';
 import { Button, Card, Chip, Money, Row, Screen, T } from '@/ui/kit';
 import { fonts, useTheme } from '@/ui/theme';
 import { showToast } from '@/ui/Toast';
@@ -19,6 +20,7 @@ export default function Today() {
   const now = useNow();
   const s = useBudget();
   const [ask, setAsk] = useState<null | 'early' | 'extra'>(null);
+  const [editingSpend, setEditingSpend] = useState<string | null>(null);
   const [showAfford, setShowAfford] = useState(false);
   const [sweepGoal, setSweepGoal] = useState<string | null>(null);
 
@@ -130,25 +132,44 @@ export default function Today() {
         <T kind="muted">pay cycles in a row without running out</T>
       </Row>
 
+      <WhereItWent spends={l.spends} start={cycle.start} now={now} />
+
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
           <T kind="heading">This pay</T>
           <T kind="small">{`${formatRand(summary.spent)} spent`}</T>
         </Row>
-        {spends.length === 0 ? <T kind="small">Nothing spent yet this pay.</T> : null}
+        {spends.length === 0 ? <T kind="small">Nothing spent yet this pay.</T> : <T kind="small">Tap one to change or delete it.</T>}
         {spends.map((x) => (
-          <Row key={x.id} style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: 8 }}>
-            <View style={{ flex: 1 }}>
-              <T kind="label">{x.category}</T>
-              <T kind="small">{toKey(x.at) === toKey(now) ? 'Today' : dayLabel(toKey(x.at))}</T>
-            </View>
-            <Money cents={x.amount} />
-            <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${x.category} ${formatRand(x.amount)}`} onPress={() => s.deleteSpend(x.id)} hitSlop={10}>
-              <Text style={{ color: c.muted, fontSize: 20 }}>×</Text>
+          <View key={x.id} style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: 8 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Change ${x.category} ${formatRand(x.amount)}`} onPress={() => setEditingSpend(editingSpend === x.id ? null : x.id)}>
+              <Row>
+                <View style={{ flex: 1 }}>
+                  <T kind="label">{x.category}</T>
+                  <T kind="small">{toKey(x.at) === toKey(now) ? 'Today' : dayLabel(toKey(x.at))}</T>
+                </View>
+                <Money cents={x.amount} />
+              </Row>
             </Pressable>
-          </Row>
+            {editingSpend === x.id ? (
+              <SpendEditor
+                spend={x}
+                onSave={(a, k) => {
+                  s.editSpend(x.id, a, k);
+                  setEditingSpend(null);
+                }}
+                onDelete={() => {
+                  s.deleteSpend(x.id);
+                  setEditingSpend(null);
+                }}
+                onCancel={() => setEditingSpend(null)}
+              />
+            ) : null}
+          </View>
         ))}
       </Card>
+
+      <PastPaysCard cycles={l.cycles} />
 
       {ask === 'extra' ? (
         <Card>

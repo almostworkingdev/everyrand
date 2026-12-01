@@ -61,7 +61,8 @@ export function summaryFor(l: Ledger, cycle: Cycle, now: number, nextLandsAt: nu
     extraIn: sum(l.extras.filter((e) => e.cycleId === cycle.id)),
     carriedIn: cycle.carriedIn,
     outItems: l.outItems,
-    plans: plans.map((p) => p.moved ?? p.plan),
+    // Money moved this pay to a goal that was later deleted still left the account.
+    plans: [...plans.map((p) => p.moved ?? p.plan), sum(inCycle.filter((m) => m.kind === 'plan' && !l.goals.some((g) => g.id === m.goalId)))],
     spends: l.spends,
     sweeps: sum(inCycle.filter((m) => m.kind === 'sweep')),
     cycleStart: cycle.start,

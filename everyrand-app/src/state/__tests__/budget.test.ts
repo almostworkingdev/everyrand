@@ -104,3 +104,28 @@ test('a failed load still finishes with an error message', async () => {
   expect(useBudget.getState().ready).toBe(true);
   expect(useBudget.getState().loadError).toMatch(/disk full/);
 });
+
+test('editSpend changes amount and category', async () => {
+  const s = await useBudget.getState().addSpend(6000, 'Takeaways');
+  await useBudget.getState().editSpend(s.id, 7500, 'Food');
+  expect(useBudget.getState().ledger!.spends.find((x) => x.id === s.id)).toMatchObject({ amount: 7500, category: 'Food', at: s.at });
+  expect(mocked.putRow).toHaveBeenLastCalledWith('spends', s.id, expect.objectContaining({ amount: 7500, category: 'Food' }));
+});
+
+test('deleting a goal keeps money already moved this pay out of spending', async () => {
+  const before = todayView(useBudget.getState().ledger!, {}, Date.now())!.summary.spendingMoney;
+  await useBudget.getState().moveToGoal('dec');
+  await useBudget.getState().deleteGoal('dec');
+  expect(todayView(useBudget.getState().ledger!, {}, Date.now())!.summary.spendingMoney).toBe(before);
+});
+
+test('extra money added before "Not paid yet?" stays visible', async () => {
+  jest.setSystemTime(at(2026, 12, 24, 15, 30));
+  await useBudget.getState().refresh();
+  await useBudget.getState().addExtra(50000);
+  await useBudget.getState().notPaidYet();
+  const l = useBudget.getState().ledger!;
+  const v = todayView(l, {}, Date.now())!;
+  expect(v.cycle.payKey).toBe('2026-11-25');
+  expect(l.extras.every((e) => e.cycleId === v.cycle.id)).toBe(true);
+});
