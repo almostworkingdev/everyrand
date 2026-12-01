@@ -7,11 +7,14 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, View } from 'react-native';
 
-import { useBudget } from '@/state/budget';
+import { scheduleAll, setupNotifications } from '@/notify';
+import { onBudgetChange, useBudget } from '@/state/budget';
 import { useTheme } from '@/ui/theme';
 import { ToastHost } from '@/ui/Toast';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+setupNotifications().catch(() => {});
+onBudgetChange((l, outPaid) => void scheduleAll(l, outPaid));
 
 export default function RootLayout() {
   const { c, dark } = useTheme();
