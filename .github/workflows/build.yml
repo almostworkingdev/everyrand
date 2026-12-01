@@ -1,0 +1,70 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'everyrand-demo.html'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: everyrand-app
+    env:
+      APP_VARIANT: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: everyrand-app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install
+        run: npm ci
+
+      - name: Test and typecheck
+        run: |
+          npm test
+          npx tsc --noEmit
+
+      - name: Generate Android project
+        run: npx expo prebuild -p android --clean --no-install
+
+      - name: Build release APK
+        working-directory: everyrand-app/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Collect APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk ../everyrand.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: everyrand-apk
+          path: everyrand.apk
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ github.run_number }}" everyrand.apk \
+            --title "EveryRand 1.0.${{ github.run_number }}" \
+            --notes "Built from ${{ github.sha }}. Install the APK on your Android phone."
