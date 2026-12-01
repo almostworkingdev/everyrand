@@ -1,10 +1,15 @@
-import type { ExpoConfig, ConfigContext } from 'expo/config';
+import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-// Release builds may not use the internet at all: the app works fully offline.
-export default ({ config }: ConfigContext): ExpoConfig => ({
-  ...(config as ExpoConfig),
-  android: {
-    ...config.android,
-    blockedPermissions: process.env.APP_VARIANT === 'production' ? ['android.permission.INTERNET'] : config.android?.blockedPermissions,
-  },
-});
+// CI sets BUILD_NUMBER (the GitHub Actions run number) so every release has a higher versionCode,
+// which Android needs to install an update over the old version.
+export default ({ config }: ConfigContext): ExpoConfig => {
+  const build = Number(process.env.BUILD_NUMBER) || undefined;
+  return {
+    ...(config as ExpoConfig),
+    version: build ? `1.0.${build}` : config.version,
+    android: {
+      ...config.android,
+      versionCode: build ?? config.android?.versionCode,
+    },
+  };
+};

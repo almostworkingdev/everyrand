@@ -18,7 +18,11 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "za.everyrand.app"
+      "package": "za.everyrand.app",
+      "permissions": [
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ],
+      "versionCode": 1
     },
     "web": {
       "output": "server",
@@ -37,7 +41,8 @@
       "expo-sqlite",
       "expo-sharing",
       "expo-font",
-      "expo-notifications"
+      "expo-notifications",
+      "./plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true,

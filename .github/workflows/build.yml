@@ -20,6 +20,7 @@ jobs:
         working-directory: everyrand-app
     env:
       APP_VARIANT: production
+      BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 
@@ -39,6 +40,21 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Decode signing key
+        working-directory: .
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            mkdir -p credentials
+            echo "$KEYSTORE_BASE64" | base64 -d > credentials/everyrand-release.keystore
+            printf 'storeFile=everyrand-release.keystore\nstorePassword=%s\nkeyAlias=everyrand\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > credentials/keystore.properties
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing key secret; building with the debug key and skipping the release."
+          fi
+
       - name: Test and typecheck
         run: |
           npm test
@@ -51,20 +67,36 @@ jobs:
         working-directory: everyrand-app/android
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
-      - name: Collect APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk ../everyrand.apk
+      - name: Collect APK and write update manifest
+        env:
+          NOTES: ${{ github.event.head_commit.message }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk ../everyrand.apk
+          node -e '
+          const fs = require("fs"), crypto = require("crypto");
+          const apk = fs.readFileSync("../everyrand.apk");
+          const n = Number(process.env.BUILD_NUMBER);
+          const notes = (process.env.NOTES || "").split("\n")[0].replace(/^\w+(\([^)]*\))?!?:\s*/, "").slice(0, 140);
+          fs.writeFileSync("../latest.json", JSON.stringify({
+            version: `1.0.${n}`, versionCode: n, notes,
+            apk: { url: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/v${n}/everyrand.apk`,
+                   sha256: crypto.createHash("sha256").update(apk).digest("hex"), bytes: apk.length },
+          }, null, 2));'
+          cat ../latest.json
 
       - uses: actions/upload-artifact@v4
         with:
           name: everyrand-apk
-          path: everyrand.apk
+          path: |
+            everyrand.apk
+            latest.json
 
       - name: Publish release
-        if: github.ref == 'refs/heads/main'
+        if: env.SIGNED == '1' && github.ref == 'refs/heads/main'
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v${{ github.run_number }}" everyrand.apk \
+          gh release create "v${{ github.run_number }}" everyrand.apk latest.json \
             --title "EveryRand 1.0.${{ github.run_number }}" \
             --notes "Built from ${{ github.sha }}. Install the APK on your Android phone."

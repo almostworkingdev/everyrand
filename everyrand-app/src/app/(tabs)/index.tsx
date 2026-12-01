@@ -8,6 +8,7 @@ import { useBudget } from '@/state/budget';
 import { todayView } from '@/state/view';
 import { Afford, AmountAsk, PayTrack, useNow } from '@/today/parts';
 import { QuickAdd } from '@/today/QuickAdd';
+import { UpdateBanner } from '@/today/UpdateBanner';
 import { Button, Card, Chip, Money, Row, Screen, T } from '@/ui/kit';
 import { fonts, useTheme } from '@/ui/theme';
 import { showToast } from '@/ui/Toast';
@@ -41,6 +42,7 @@ export default function Today() {
 
   return (
     <Screen>
+      <UpdateBanner />
       {s.flags.todayTip !== '1' ? (
         <Card tone="green">
           <T kind="label">Type an amount, tap what it was for.</T>
