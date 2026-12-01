@@ -1,0 +1,79 @@
+import * as repo from '@/db/repo';
+import { DEFAULT_NOTIF_PREFS, type PaySettings } from '@/core/types';
+import { useBudget, type OnboardingDraft } from '../budget';
+import { todayView } from '../view';
+
+jest.mock('@/db/repo');
+const mocked = jest.mocked(repo);
+
+const at = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
+const settings: PaySettings = { usualPay: 1450000, freq: 'monthly', monthDay: 25, weekday: 5, anchor: null, landTime: '15:00', shift: 'before' };
+const draft: OnboardingDraft = {
+  settings,
+  notifPrefs: DEFAULT_NOTIF_PREFS,
+  outItems: [{ id: 'board', name: 'Board', amount: 350000, schedule: { kind: 'everyPay' }, auto: false }],
+  goal: { id: 'dec', name: 'December holiday', target: 400000, by: '2026-12-15' },
+};
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: at(2026, 12, 1, 10) });
+  jest.clearAllMocks();
+  useBudget.setState({ ready: false, ledger: null, outPaid: {}, flags: {} });
+  await useBudget.getState().finishOnboarding(draft);
+});
+afterEach(() => jest.useRealTimers());
+
+test('onboarding saves settings and opens the current pay cycle', () => {
+  const l = useBudget.getState().ledger!;
+  expect(l.cycles).toHaveLength(1);
+  expect(l.cycles[0]).toMatchObject({ payKey: '2026-11-25', payIn: 1450000, payConfirmed: true });
+  expect(mocked.saveSettingsDoc).toHaveBeenCalledWith(settings, DEFAULT_NOTIF_PREFS, []);
+  expect(mocked.putRow).toHaveBeenCalledWith('out_items', 'board', draft.outItems[0]);
+  expect(mocked.saveCycles).toHaveBeenCalled();
+});
+
+test('addSpend adds to ledger and saves it', async () => {
+  const s = await useBudget.getState().addSpend(6000, 'Takeaways');
+  expect(useBudget.getState().ledger!.spends).toContainEqual(s);
+  expect(mocked.putRow).toHaveBeenCalledWith('spends', s.id, s);
+});
+
+test('moveToGoal adds the plan amount and undoMove removes it', async () => {
+  await useBudget.getState().moveToGoal('dec');
+  const moves = useBudget.getState().ledger!.moves;
+  expect(moves).toHaveLength(1);
+  expect(moves[0]).toMatchObject({ goalId: 'dec', amount: 400000, kind: 'plan', cycleId: 'c-2026-11-25' });
+  await useBudget.getState().undoMove('dec');
+  expect(useBudget.getState().ledger!.moves).toHaveLength(0);
+  expect(mocked.deleteRow).toHaveBeenCalledWith('moves', moves[0].id);
+});
+
+test('refresh past land time opens the next cycle', async () => {
+  jest.setSystemTime(at(2026, 12, 24, 15, 30));
+  await useBudget.getState().refresh();
+  const cycles = useBudget.getState().ledger!.cycles;
+  expect(cycles.map((c) => c.payKey)).toEqual(['2026-11-25', '2026-12-25']);
+  expect(mocked.saveCycles).toHaveBeenLastCalledWith(cycles);
+});
+
+test('gotPaid confirms an auto-opened pay with the real amount', async () => {
+  jest.setSystemTime(at(2026, 12, 24, 15, 30));
+  await useBudget.getState().refresh();
+  await useBudget.getState().gotPaid(1500000);
+  expect(useBudget.getState().ledger!.cycles[1]).toMatchObject({ payIn: 1500000, payConfirmed: true });
+});
+
+test('gotPaid early opens the next pay now', async () => {
+  jest.setSystemTime(at(2026, 12, 22, 9));
+  await useBudget.getState().gotPaid(1450000);
+  expect(useBudget.getState().ledger!.cycles[1]).toMatchObject({ payKey: '2026-12-25', start: at(2026, 12, 22, 9) });
+});
+
+test('today view numbers', () => {
+  const s = useBudget.getState();
+  const v = todayView(s.ledger!, s.outPaid, at(2026, 12, 1, 10))!;
+  expect(v.next?.paidOn).toBe('2026-12-24');
+  expect(v.summary.spendingMoney).toBe(1450000 - 350000 - 400000);
+  expect(v.plans[0]).toMatchObject({ plan: 400000, moved: null });
+  expect(v.late).toBe(false);
+});
