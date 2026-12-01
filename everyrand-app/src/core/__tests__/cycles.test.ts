@@ -1,4 +1,5 @@
-import { catchUp, confirmPay, currentCycle, firstCycle, markLate, nextPay, startEarly, streak, summaryFor, type Ledger } from '../cycles';
+import { catchUp, confirmPay, currentCycle, firstCycle, markLate, nextPay, payAfter, startEarly, streak, summaryFor, type Ledger } from '../cycles';
+import { daysBetween } from '../dates';
 import { DEFAULT_NOTIF_PREFS, type Cycle } from '../types';
 
 const at = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
@@ -94,4 +95,36 @@ test('summaryFor uses the goal plan for the cycle', () => {
 test('streak', () => {
   const closed = [100, -1, 50, 0].map((v, i) => ({ ...nov, id: String(i), closedLeft: v }));
   expect(streak([...closed, { ...nov, id: 'open' }])).toBe(2);
+});
+
+test('settings change mid-cycle does not back-date a pay', () => {
+  const l = ledger([nov], { settingsChangedAt: at(2026, 12, 1, 10) });
+  const weekly = { ...l, settings: { ...l.settings, freq: 'weekly' as const, weekday: 5 } };
+  expect(catchUp(weekly, at(2026, 12, 1, 10, 5))).toHaveLength(1);
+  expect(nextPay(weekly, weekly.cycles, at(2026, 12, 1, 10, 5))?.paidOn).toBe('2026-12-04');
+  const day28 = { ...l, settings: { ...l.settings, monthDay: 28 } };
+  expect(catchUp(day28, at(2026, 12, 1, 10, 5))).toHaveLength(1);
+  expect(nextPay(day28, day28.cycles, at(2026, 12, 1, 10, 5))?.key).toBe('2026-12-28');
+});
+
+test('fortnightly with no anchor still steps 14 days', () => {
+  const l = ledger([], {});
+  const s = { ...l.settings, freq: 'fortnightly' as const, weekday: 5, anchor: null };
+  const a = payAfter(s, '2026-11-27')!;
+  const b = payAfter(s, a.key)!;
+  expect(daysBetween(a.key, b.key)).toBe(14);
+});
+
+test('goal money not marked as moved is not lost when the pay closes', () => {
+  const l = ledger([{ ...nov, payIn: 1000000 }], { goals: [{ id: 'g', name: 'Goal', target: 400000, by: '2027-06-30' }] });
+  const after = catchUp(l, at(2026, 12, 24, 16));
+  expect(after[0].closedLeft).toBe(1000000);
+});
+
+test('savings taken off is what was actually moved', () => {
+  const l = ledger([{ ...nov, payIn: 1000000 }], {
+    goals: [{ id: 'g', name: 'Goal', target: 400000, by: '2027-06-30' }],
+    moves: [{ id: 'm', goalId: 'g', cycleId: nov.id, amount: 25000, kind: 'plan', at: at(2026, 11, 26) }],
+  });
+  expect(summaryFor(l, l.cycles[0], at(2026, 12, 1), null).summary.saveTotal).toBe(25000);
 });

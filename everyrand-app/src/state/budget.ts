@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 import { catchUp, confirmPay, currentCycle, markLate, startEarly, summaryFor, type Ledger } from '@/core/cycles';
 import type { Category, Cents, Goal, GoalMove, NotifPrefs, OutItem, PaySettings, Spend } from '@/core/types';
-import { firstCycle, payAfter } from '@/core/cycles';
+import { firstCycle, followingPay } from '@/core/cycles';
 import * as repo from '@/db/repo';
 
 export interface OnboardingDraft {
@@ -14,6 +14,7 @@ export interface OnboardingDraft {
 
 interface BudgetState {
   ready: boolean;
+  loadError: string | null;
   ledger: Ledger | null;
   outPaid: Record<string, string[]>;
   flags: Record<string, string>;
@@ -56,7 +57,8 @@ export const useBudget = create<BudgetState>((set, get) => {
     set({ ledger, ...extra });
     afterChange(ledger, extra.outPaid ?? get().outPaid);
   };
-  const saveDoc = (l: Ledger) => repo.saveSettingsDoc(l.settings, l.notifPrefs, l.lateKeys);
+  const saveDoc = (l: Ledger) =>
+    l.settingsChangedAt ? repo.saveSettingsDoc(l.settings, l.notifPrefs, l.lateKeys, l.settingsChangedAt) : repo.saveSettingsDoc(l.settings, l.notifPrefs, l.lateKeys);
   const current = () => {
     const c = currentCycle(L().cycles);
     if (!c) throw new Error('No pay cycle yet.');
@@ -66,16 +68,21 @@ export const useBudget = create<BudgetState>((set, get) => {
 
   return {
     ready: false,
+    loadError: null,
     ledger: null,
     outPaid: {},
     flags: {},
 
     async load() {
-      await repo.openDb();
-      const loaded = await repo.loadLedger();
-      if (!loaded) return set({ ready: true, ledger: null, outPaid: {}, flags: {} });
-      set({ ready: true, ...loaded });
-      await get().refresh();
+      try {
+        await repo.openDb();
+        const loaded = await repo.loadLedger();
+        if (!loaded) return set({ ready: true, loadError: null, ledger: null, outPaid: {}, flags: {} });
+        set({ ready: true, loadError: null, ...loaded });
+        await get().refresh();
+      } catch (e) {
+        set({ ready: true, loadError: (e as Error).message || 'Unknown error' });
+      }
     },
 
     async refresh() {
@@ -191,10 +198,11 @@ export const useBudget = create<BudgetState>((set, get) => {
       const c = current();
       let cycles;
       let lateKeys = l.lateKeys;
-      if (!c.payConfirmed) {
+      const nx = followingPay(l, c);
+      const waitingOnLatePay = !!nx && l.lateKeys.includes(nx.key);
+      if (!c.payConfirmed && !waitingOnLatePay) {
         cycles = confirmPay(l.cycles, c.id, amount);
       } else {
-        const nx = payAfter(l.settings, c.payKey);
         cycles = startEarly(l, l.cycles, Date.now(), amount);
         if (nx) lateKeys = lateKeys.filter((k) => k !== nx.key);
       }
@@ -214,7 +222,7 @@ export const useBudget = create<BudgetState>((set, get) => {
     },
 
     async saveSettings(s) {
-      const next = { ...L(), settings: s };
+      const next = { ...L(), settings: s, settingsChangedAt: Date.now() };
       await saveDoc(next);
       commit(next);
       await get().refresh();

@@ -46,7 +46,12 @@ export function WhenFields({ s, onChange, now }: { s: PaySettings; onChange: (s:
           <T kind="label">Pay day</T>
           <Chips>
             {WEEKDAYS.map((w, i) => (
-              <Chip key={w} label={w} selected={s.weekday === i} onPress={() => onChange({ ...s, weekday: i, anchor: s.freq === 'fortnightly' ? null : s.anchor })} />
+              <Chip
+                key={w}
+                label={w}
+                selected={s.weekday === i}
+                onPress={() => onChange({ ...s, weekday: i, anchor: s.freq === 'fortnightly' ? addDays(today, -((weekday(today) - i + 7) % 7)) : s.anchor })}
+              />
             ))}
           </Chips>
         </View>

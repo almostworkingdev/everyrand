@@ -13,6 +13,7 @@ export interface Ledger {
   outItems: OutItem[];
   goals: Goal[];
   lateKeys: DateKey[];
+  settingsChangedAt?: number; // pays before this are never back-dated after a settings change
 }
 
 export interface GoalPlanRow {
@@ -29,6 +30,12 @@ const sum = (xs: { amount: Cents }[]) => xs.reduce((a, x) => a + x.amount, 0);
 /** The scheduled pay after a given payday key, ignoring late marks. */
 export function payAfter(s: PaySettings, key: DateKey): ScheduledPay | null {
   return scheduledPays(s, addDays(key, 1), addDays(key, 70))[0] ?? null;
+}
+
+/** The pay that follows a cycle: after its payday, after it started, and after the last settings change. Ignores late marks. */
+export function followingPay(l: Ledger, cur: Cycle): ScheduledPay | null {
+  const after = Math.max(cur.start, l.settingsChangedAt ?? 0);
+  return scheduledPays(l.settings, addDays(cur.payKey, 1), addDays(cur.payKey, 120)).find((p) => p.landsAt > after) ?? null;
 }
 
 /** The cycle a new user is in: the last pay that already landed. */
@@ -54,7 +61,7 @@ export function summaryFor(l: Ledger, cycle: Cycle, now: number, nextLandsAt: nu
     extraIn: sum(l.extras.filter((e) => e.cycleId === cycle.id)),
     carriedIn: cycle.carriedIn,
     outItems: l.outItems,
-    plans: plans.map((p) => p.plan),
+    plans: plans.map((p) => p.moved ?? p.plan),
     spends: l.spends,
     sweeps: sum(inCycle.filter((m) => m.kind === 'sweep')),
     cycleStart: cycle.start,
@@ -70,9 +77,11 @@ export function currentCycle(cycles: Cycle[]): Cycle | null {
   return open[open.length - 1] ?? null;
 }
 
+/** Freezes a cycle's leftover. Savings that were planned but never marked as moved stay in the leftover. */
 function close(l: Ledger, cycles: Cycle[], cur: Cycle, at: number): Cycle {
-  const left = summaryFor({ ...l, cycles }, cur, at - 1, null).summary.left;
-  return { ...cur, closedLeft: left };
+  const { summary, plans } = summaryFor({ ...l, cycles }, cur, at - 1, null);
+  const unmoved = plans.filter((p) => p.moved === null).reduce((a, p) => a + p.plan, 0);
+  return { ...cur, closedLeft: summary.left + unmoved };
 }
 
 /** Closes finished cycles and opens any that are due, in order, carrying leftover or overspend forward. */
@@ -80,7 +89,7 @@ export function catchUp(l: Ledger, now: number): Cycle[] {
   let cycles = [...l.cycles].sort(byStart);
   for (let guard = 0; guard < 400 && cycles.length; guard++) {
     const cur = cycles[cycles.length - 1];
-    const nx = payAfter(l.settings, cur.payKey);
+    const nx = followingPay(l, cur);
     if (!nx || l.lateKeys.includes(nx.key) || nx.landsAt > now) break;
     const closed = close(l, cycles, cur, nx.landsAt);
     cycles = [
@@ -96,7 +105,7 @@ export function catchUp(l: Ledger, now: number): Cycle[] {
 export function nextPay(l: Ledger, cycles: Cycle[], _now: number): ScheduledPay | null {
   const cur = currentCycle(cycles);
   if (!cur) return null;
-  const nx = payAfter(l.settings, cur.payKey);
+  const nx = followingPay(l, cur);
   return nx && !l.lateKeys.includes(nx.key) ? nx : null;
 }
 
@@ -104,7 +113,7 @@ export function nextPay(l: Ledger, cycles: Cycle[], _now: number): ScheduledPay 
 export function startEarly(l: Ledger, cycles: Cycle[], now: number, amount: Cents): Cycle[] {
   const cur = currentCycle(cycles);
   if (!cur) return cycles;
-  const nx = payAfter(l.settings, cur.payKey);
+  const nx = followingPay(l, cur);
   if (!nx) return cycles;
   const closed = close(l, cycles, cur, now);
   return [

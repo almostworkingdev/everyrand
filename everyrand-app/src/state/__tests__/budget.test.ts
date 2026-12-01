@@ -77,3 +77,30 @@ test('today view numbers', () => {
   expect(v.plans[0]).toMatchObject({ plan: 400000, moved: null });
   expect(v.late).toBe(false);
 });
+
+test('late pay on an unconfirmed pay can still be marked paid', async () => {
+  jest.setSystemTime(at(2026, 12, 24, 15, 30));
+  await useBudget.getState().refresh(); // Dec pay opens, never confirmed
+  jest.setSystemTime(at(2027, 1, 25, 15, 30));
+  await useBudget.getState().refresh(); // Jan pay opens
+  await useBudget.getState().notPaidYet(); // back to the unconfirmed Dec pay
+  jest.setSystemTime(at(2027, 1, 27, 9));
+  await useBudget.getState().gotPaid(1400000);
+  const l = useBudget.getState().ledger!;
+  expect(l.lateKeys).toEqual([]);
+  expect(l.cycles[l.cycles.length - 1]).toMatchObject({ payKey: '2027-01-25', payIn: 1400000, payConfirmed: true });
+  expect(todayView(l, {}, at(2027, 1, 27, 9))!.late).toBe(false);
+});
+
+test('changing settings records when, so no pay is back-dated', async () => {
+  await useBudget.getState().saveSettings({ ...settings, freq: 'weekly', weekday: 5 });
+  expect(useBudget.getState().ledger!.cycles).toHaveLength(1);
+});
+
+test('a failed load still finishes with an error message', async () => {
+  mocked.openDb.mockRejectedValueOnce(new Error('disk full'));
+  useBudget.setState({ ready: false, ledger: null });
+  await useBudget.getState().load();
+  expect(useBudget.getState().ready).toBe(true);
+  expect(useBudget.getState().loadError).toMatch(/disk full/);
+});

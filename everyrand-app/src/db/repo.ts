@@ -34,6 +34,7 @@ interface SettingsDoc {
   settings: PaySettings;
   notifPrefs: NotifPrefs;
   lateKeys: DateKey[];
+  settingsChangedAt?: number;
 }
 
 /** Null until onboarding has saved pay settings. */
@@ -55,6 +56,7 @@ export async function loadLedger(): Promise<{ ledger: Ledger; outPaid: Record<st
       settings: doc.settings,
       notifPrefs: { ...DEFAULT_NOTIF_PREFS, ...doc.notifPrefs, on: { ...DEFAULT_NOTIF_PREFS.on, ...doc.notifPrefs?.on } },
       lateKeys: doc.lateKeys ?? [],
+      settingsChangedAt: doc.settingsChangedAt,
       outItems,
       goals,
       moves,
@@ -67,8 +69,8 @@ export async function loadLedger(): Promise<{ ledger: Ledger; outPaid: Record<st
   };
 }
 
-export async function saveSettingsDoc(settings: PaySettings, notifPrefs: NotifPrefs, lateKeys: DateKey[]): Promise<void> {
-  await putRow('settings', 'main', { settings, notifPrefs, lateKeys } satisfies SettingsDoc);
+export async function saveSettingsDoc(settings: PaySettings, notifPrefs: NotifPrefs, lateKeys: DateKey[], settingsChangedAt?: number): Promise<void> {
+  await putRow('settings', 'main', { settings, notifPrefs, lateKeys, settingsChangedAt } satisfies SettingsDoc);
 }
 
 export async function saveOutPaid(cycleId: string, outIds: string[]): Promise<void> {

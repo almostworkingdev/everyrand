@@ -33,11 +33,13 @@ function rawKeys(s: PaySettings, from: DateKey, to: DateKey): DateKey[] {
   } else {
     const step = s.freq === 'weekly' ? 7 : 14;
     let k: DateKey;
-    if (s.freq === 'weekly' || !s.anchor) {
+    if (s.freq === 'weekly') {
       k = addDays(from, (s.weekday - weekday(from) + 7) % 7);
     } else {
-      const n = Math.floor(daysBetween(s.anchor, from) / 14);
-      k = addDays(s.anchor, n * 14);
+      // Without a known payday, fall back to a fixed one so the 14-day rhythm never drifts.
+      const anchor = s.anchor ?? addDays('2026-01-01', (s.weekday - weekday('2026-01-01') + 7) % 7);
+      const n = Math.floor(daysBetween(anchor, from) / 14);
+      k = addDays(anchor, n * 14);
     }
     while (k <= to) {
       out.push(k);
