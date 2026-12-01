@@ -1,0 +1,406 @@
+<title>Tot Payday</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: single phone-width column, money number first, bottom tab bar. Palette from the green of the R10 note. */
+:root{
+  --bg:#EDF1EB; --surface:#FFFFFF; --ink:#13201A; --muted:#58695E; --line:#D3DDD5;
+  --green:#17643F; --green-soft:#DDEBE0; --on-green:#FFFFFF;
+  --amber:#9A6310; --amber-soft:#F6EAD3; --red:#B3392B; --red-soft:#F6DFDB;
+  --display:"Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
+  --body:"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1410; --surface:#16211B; --ink:#E5EEE7; --muted:#93A69A; --line:#29392F;
+  --green:#55C38A; --green-soft:#1B3325; --on-green:#0D1410;
+  --amber:#E3AE55; --amber-soft:#3A2D16; --red:#EC7B67; --red-soft:#3D1F1A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1410; --surface:#16211B; --ink:#E5EEE7; --muted:#93A69A; --line:#29392F;
+  --green:#55C38A; --green-soft:#1B3325; --on-green:#0D1410;
+  --amber:#E3AE55; --amber-soft:#3A2D16; --red:#EC7B67; --red-soft:#3D1F1A; color-scheme:dark}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--body);font-size:15px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box}
+.app{max-width:440px;margin:0 auto;padding-block:16px 120px;display:flex;flex-direction:column;gap:18px}
+h1,h2,.num{font-family:var(--display)}
+h2{font-size:22px;font-weight:800;margin:0;text-wrap:balance}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.tab{font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.demo{align-self:flex-start;font-size:12px;padding:3px 10px;border-radius:99px;background:var(--amber-soft);color:var(--amber);font-weight:600}
+.head{display:flex;flex-direction:column;gap:4px}
+.when{font-size:15px;font-weight:600}
+.big{font-family:var(--display);font-weight:800;font-size:clamp(56px,18vw,76px);line-height:.95;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.big.neg{color:var(--red)}
+.track{position:relative;height:10px;border-radius:99px;background:var(--line);margin-top:6px}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--green)}
+.track b{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--surface);border:3px solid var(--green)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}
+.sum{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sum strong{color:var(--ink)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.note{border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.note.amber{background:var(--amber-soft)}
+.note.green{background:var(--green-soft)}
+.note.red{background:var(--red-soft)}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.row>div{min-width:0}
+.amt{width:100%;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px 10px 34px;font-family:var(--display);font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.amt:focus{border-color:var(--green);outline:none}
+.amtwrap{position:relative}
+.amtwrap span{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-family:var(--display);font-weight:800;font-size:24px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 13px;font-weight:500}
+.chip:hover{border-color:var(--green)}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:600;background:var(--green);color:var(--on-green)}
+.btn.ghost{background:transparent;color:var(--green);border:1px solid var(--line)}
+.btn.quiet{background:transparent;color:var(--muted);padding:6px 8px}
+.list{display:flex;flex-direction:column}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .grow{flex:1;min-width:0}
+.item .name{font-weight:600;overflow-wrap:anywhere}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--bg);color:var(--muted);white-space:nowrap}
+.tick{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600;white-space:nowrap}
+.tick.on{background:var(--green-soft);border-color:transparent;color:var(--green)}
+.x{border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;padding:4px 6px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green)}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600}
+.field{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 11px;font-weight:400;font-size:15px;width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.radio{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400;font-size:15px}
+.streak{display:flex;align-items:baseline;gap:8px}
+.streak .num{font-size:30px;font-weight:800}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+nav div{max-width:440px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+nav button{border:0;background:transparent;padding:10px 4px;border-radius:10px;font-weight:600;font-size:13px;color:var(--muted)}
+nav button[aria-current="page"]{color:var(--green);background:var(--green-soft)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;font-size:14px;max-width:calc(100% - 32px)}
+.toast button{border:0;background:transparent;color:var(--bg);font-weight:700;text-decoration:underline}
+.err{color:var(--red);font-size:13px;font-weight:600}
+@media (prefers-reduced-motion:no-preference){.track i,.track b,.bar i{transition:all .3s ease}}
+</style>
+
+<div class="app" id="app"></div>
+<nav aria-label="Sections"><div id="tabs"></div></nav>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const KEY='tot-payday-demo-v1', DAY=86400000;
+const CATS=['Food','Transport','Airtime & data','Electricity','Takeaways','Going out','Other'];
+const W=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let st, tab='today', draft='', addErr='', toastTimer, lastAdded=null;
+
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=n=>(n<0?'−':'')+'R'+Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const fday=d=>`${W[d.getDay()]} ${d.getDate()} ${M[d.getMonth()]}`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ord=n=>{n=+n;const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+/* South African public holidays: fixed dates, Easter-based days, Sunday holidays move to Monday */
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),x=h+l-7*m+114;return new Date(y,Math.floor(x/31)-1,(x%31)+1)}
+const hcache={};
+function holidays(y){
+  if(hcache[y])return hcache[y];
+  const map={};
+  [[0,1,"New Year's Day"],[2,21,'Human Rights Day'],[3,27,'Freedom Day'],[4,1,"Workers' Day"],[5,16,'Youth Day'],[7,9,"National Women's Day"],[8,24,'Heritage Day'],[11,16,'Day of Reconciliation'],[11,25,'Christmas Day'],[11,26,'Day of Goodwill']].forEach(([m,d,n])=>{
+    const dt=new Date(y,m,d);map[ymd(dt)]=n;
+    if(dt.getDay()===0)map[ymd(new Date(y,m,d+1))]=n+' (moved to Monday)';
+  });
+  const e=easter(y);
+  map[ymd(new Date(y,e.getMonth(),e.getDate()-2))]='Good Friday';
+  map[ymd(new Date(y,e.getMonth(),e.getDate()+1))]='Family Day';
+  return hcache[y]=map;
+}
+const holidayName=d=>holidays(d.getFullYear())[ymd(d)];
+const isWorkday=d=>d.getDay()!==0&&d.getDay()!==6&&!holidayName(d);
+
+function rawPaydays(s,from,to){
+  const out=[];
+  if(s.freq==='monthly'){
+    for(let i=0;i<60;i++){
+      const base=new Date(from.getFullYear(),from.getMonth()-1+i,1);
+      if(base>to)break;
+      const dim=new Date(base.getFullYear(),base.getMonth()+1,0).getDate();
+      out.push(new Date(base.getFullYear(),base.getMonth(),s.day==='last'?dim:Math.min(+s.day||25,dim)));
+    }
+    return out;
+  }
+  const step=s.freq==='weekly'?7:14;
+  let d;
+  if(s.freq==='weekly'){d=new Date(from.getFullYear(),from.getMonth(),from.getDate());while(d.getDay()!==+s.weekday)d.setDate(d.getDate()+1);d.setDate(d.getDate()-7)}
+  else{const a=s.anchor?parseYmd(s.anchor):new Date(2026,0,2);const k=Math.floor((from-a)/(14*DAY));d=new Date(a.getFullYear(),a.getMonth(),a.getDate()+14*k)}
+  for(let i=0;i<400&&d<=to;i++){out.push(new Date(d));d.setDate(d.getDate()+step)}
+  return out;
+}
+function adjust(raw,shift){
+  if(shift==='same'||isWorkday(raw))return{date:raw,reason:null};
+  const reason=holidayName(raw)||(raw.getDay()===6?'a Saturday':'a Sunday');
+  const d=new Date(raw);
+  while(!isWorkday(d))d.setDate(d.getDate()+(shift==='before'?-1:1));
+  return{date:d,reason};
+}
+function nowMs(){
+  if(st.demoDate){const d=parseYmd(st.demoDate),n=new Date();d.setHours(n.getHours(),n.getMinutes(),n.getSeconds());return d.getTime()}
+  return Date.now();
+}
+function cycle(){
+  const now=nowMs(),s=st.settings;
+  const [hh,mm]=(s.time||'00:00').split(':').map(Number);
+  const list=rawPaydays(s,new Date(now-80*DAY),new Date(now+80*DAY)).map(raw=>{
+    const key=ymd(raw),a=adjust(raw,s.shift),t=new Date(a.date);t.setHours(hh,mm,0,0);
+    let eff=t.getTime();
+    if(st.late[key])eff=Infinity;
+    if(st.manual[key]!=null)eff=st.manual[key];
+    return{key,raw,date:a.date,reason:a.reason,time:t,eff};
+  }).sort((x,y)=>x.raw-y.raw);
+  let pi=-1;list.forEach((p,i)=>{if(p.eff<=now)pi=i});
+  const prev=list[pi]||{key:'none',raw:new Date(now-30*DAY),eff:now-30*DAY,time:new Date(now-30*DAY)};
+  const next=list.slice(pi+1).find(p=>p.eff>now)||list[pi+1];
+  return{now,prev,next,key:prev.key};
+}
+function countPaydays(c,by){
+  const end=parseYmd(by);
+  if(end<c.prev.raw)return 1;
+  return Math.max(1,rawPaydays(st.settings,c.prev.raw,end).filter(r=>r>=c.prev.raw&&r<=end).length);
+}
+function money(c){
+  const s=st.settings,cs=st.cycleSaved[c.key]||{};
+  const outTotal=st.out.reduce((a,o)=>a+o.amount,0);
+  const plans=st.goals.map(g=>{
+    const startSaved=g.saved-(cs[g.id]||0),rem=Math.max(0,g.target-startSaved),n=countPaydays(c,g.by);
+    return{g,n,plan:rem<=0?0:Math.min(rem,Math.ceil(rem/n/10)*10),done:cs[g.id]!=null};
+  });
+  const saveTotal=plans.reduce((a,p)=>a+p.plan,0);
+  const spending=s.pay-outTotal-saveTotal;
+  const t0=new Date(c.now);t0.setHours(0,0,0,0);const start=t0.getTime();
+  const inCycle=st.spends.filter(x=>x.ts>=c.prev.eff&&x.ts<=c.now).sort((a,b)=>b.ts-a.ts);
+  const spent=inCycle.reduce((a,x)=>a+x.amt,0);
+  const spentToday=inCycle.filter(x=>x.ts>=start).reduce((a,x)=>a+x.amt,0);
+  const left=spending-spent;
+  const nextEff=c.next&&isFinite(c.next.eff)?c.next.eff:null;
+  const daysLeft=nextEff?Math.max(1,Math.ceil((nextEff-start)/DAY)):1;
+  const safe=(left+spentToday)/daysLeft-spentToday;
+  const daysToPayday=c.next?Math.round((new Date(c.next.date).setHours(0,0,0,0)-start)/DAY):0;
+  return{outTotal,plans,saveTotal,spending,spent,spentToday,left,daysLeft,safe,inCycle,start,daysToPayday};
+}
+
+function sample(){return{
+  settings:{pay:14500,freq:'monthly',day:'25',weekday:5,anchor:'',time:'15:00',shift:'before'},
+  out:[{id:uid(),name:'Board',amount:3500,when:'payday',auto:false},{id:uid(),name:'Money for Ma',amount:1000,when:'payday',auto:false},{id:uid(),name:'Taxi fare for the month',amount:1400,when:'payday',auto:false},{id:uid(),name:'Phone contract',amount:399,when:'1',auto:true},{id:uid(),name:'Funeral cover',amount:189,when:'1',auto:true}],
+  goals:[{id:uid(),name:'December holiday',target:4000,saved:3100,by:'2026-12-15'},{id:uid(),name:'January school costs',target:1500,saved:0,by:'2027-01-10'},{id:uid(),name:'Emergency fund',target:5000,saved:2300,by:'2027-06-30'}],
+  spends:[],paid:{},cycleSaved:{},manual:{},late:{},streak:3,lastCycleKey:null,lastLeft:0,demoDate:'',seed:true,sample:true};}
+function seed(){
+  const c=cycle(),t=c.prev.eff;
+  [[18,'Food',650],[30,'Airtime & data',99],[54,'Electricity',400],[80,'Takeaways',145],[100,'Food',230],[118,'Going out',180],[130,'Takeaways',60]].forEach(([h,cat,amt])=>{
+    const ts=t+h*3600000;if(ts<c.now)st.spends.push({id:uid(),amt,cat,ts});
+  });
+  st.paid[c.key]=st.out.filter(o=>!o.auto).map(o=>o.id);
+  st.lastCycleKey=c.key;st.seed=false;
+}
+function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+
+function toast(msg,undo){
+  const el=document.getElementById('toast');
+  el.innerHTML=`<span>${esc(msg)}</span>${undo?'<button data-act="undo-add">Undo</button>':''}`;
+  el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,4000);
+}
+
+function vToday(c,m){
+  const s=st.settings;
+  if(!(s.pay>0))return `<div class="head"><h2>Start with your pay</h2><p class="muted">Add how much you get paid and when. The app then works out what you can spend each day until payday.</p></div><button class="btn" data-act="tab" data-id="setup">Set up my pay</button>`;
+  const n=c.next,late=n&&!isFinite(n.eff);
+  const neg=m.safe<0;
+  let when;
+  if(late)when='Pay is late';
+  else if(m.daysToPayday<=0)when=`Payday today at ${s.time}`;
+  else if(m.daysToPayday===1)when=`Payday tomorrow at ${s.time}`;
+  else when=`Payday in ${m.daysToPayday} days`;
+  const pct=late?100:Math.min(100,Math.max(0,(c.now-c.prev.eff)/(n.eff-c.prev.eff)*100));
+  const reason=n&&n.reason?`<p class="small muted">${fday(n.raw)} is ${esc(n.reason)}, so pay comes ${s.shift==='before'?'the working day before':'the next working day'}.</p>`:'';
+  const pending=m.plans.filter(p=>p.plan>0&&!p.done);
+  const pendingTotal=pending.reduce((a,p)=>a+p.plan,0);
+  const hoursToNext=n&&isFinite(n.eff)?(n.eff-c.now)/3600000:999;
+  const goalOpts=st.goals.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
+  return `
+  ${st.sample?'<span class="demo">Demo with sample numbers</span>':''}
+  <div class="head">
+    <p class="when">${when}${late?'':` <span class="muted" style="font-weight:400">· ${fday(n.date)}, ${s.time}</span>`}</p>
+    ${reason}
+  </div>
+  <div class="head">
+    <div class="big ${neg?'neg':''}">${neg?fmt(-m.safe):fmt(m.safe)}</div>
+    <p class="muted">${neg?'over today. Tomorrow\'s amount gets smaller.':'safe to spend today'}</p>
+  </div>
+  <div>
+    <div class="track" role="img" aria-label="${Math.round(pct)}% of the way to payday"><i style="width:${pct}%"></i><b style="left:${pct}%"></b></div>
+    <div class="ends"><span>Paid ${fday(new Date(c.prev.eff))}</span><span>${late?'Waiting':'Next '+fday(n.date)}</span></div>
+  </div>
+  <p class="sum"><strong>${fmt(m.left)}</strong> left of ${fmt(m.spending)} spending money · ${m.daysLeft} day${m.daysLeft===1?'':'s'} to cover</p>
+  ${late?`<div class="note red"><p><strong>Waiting for pay.</strong> Tap below when it lands. Until then the app treats today as the last day of this pay.</p><div><button class="btn" data-act="got-paid">Got paid</button></div></div>`:''}
+  ${pendingTotal>0?`<div class="note amber"><p><strong>Save first: move ${fmt(pendingTotal)} to savings.</strong> It's already taken off your spending money.</p><div><button class="btn ghost" data-act="tab" data-id="goals">See goals</button></div></div>`:''}
+  ${hoursToNext<=36&&m.left>0&&st.goals.length?`<div class="note green"><p><strong>${fmt(m.left)} left before payday.</strong> Save it?</p><div class="row"><select class="field" id="sweepgoal" aria-label="Goal">${goalOpts}</select><button class="btn" data-act="sweep">Save ${fmt(m.left)}</button></div></div>`:''}
+  <div class="panel">
+    <div class="amtwrap"><span>R</span><input class="amt" id="amt" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Amount spent" value="${esc(draft)}"></div>
+    ${addErr?`<p class="err">${esc(addErr)}</p>`:''}
+    <div class="chips">${CATS.map(k=>`<button class="chip" data-act="add" data-id="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+    <p class="small muted">Type the amount, then tap what it was for.</p>
+  </div>
+  <div class="streak"><span class="num tab">${st.streak}</span><span class="muted">pay cycles in a row without running out</span></div>
+  <div class="panel">
+    <div class="row"><h2 style="font-size:18px">This pay</h2><span class="muted small tab">${fmt(m.spent)} spent</span></div>
+    ${m.inCycle.length?`<div class="list">${m.inCycle.map(x=>`<div class="item"><div class="grow"><div class="name">${esc(x.cat)}</div><div class="small muted">${x.ts>=m.start?'Today':fday(new Date(x.ts))}</div></div><span class="tab">${fmt(x.amt)}</span><button class="x" data-act="del-spend" data-id="${x.id}" aria-label="Delete">×</button></div>`).join('')}</div>`:'<p class="muted small">Nothing spent yet this pay.</p>'}
+  </div>
+  <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
+    ${!late&&n&&(n.eff-c.now)<4*DAY?'<button class="btn ghost" data-act="got-paid">Got paid early</button>':''}
+    ${!late&&st.manual[c.prev.key]==null&&c.now-c.prev.eff<3*DAY?'<button class="btn quiet" data-act="late">Not paid yet?</button>':''}
+  </div>`;
+}
+function vOut(c,m){
+  const paid=st.paid[c.key]||[];
+  return `
+  <div class="head"><h2>Money that goes out first</h2><p class="muted">Board, family, debit orders and anything else that leaves before you spend. Amounts are per pay.</p></div>
+  <div class="note green"><p class="tab">${fmt(st.settings.pay)} pay − ${fmt(m.outTotal)} out first − ${fmt(m.saveTotal)} savings = <strong>${fmt(m.spending)} to spend</strong></p></div>
+  <div class="panel"><div class="list">
+  ${st.out.length?st.out.map(o=>`<div class="item"><div class="grow"><div class="name">${esc(o.name)}</div><div class="small muted">${o.when==='payday'?'On payday':'On the '+ord(o.when)}</div></div><span class="tab">${fmt(o.amount)}</span>${o.auto?'<span class="pill">Debit order</span>':`<button class="tick ${paid.includes(o.id)?'on':''}" data-act="toggle-paid" data-id="${o.id}">${paid.includes(o.id)?'Paid ✓':'Mark paid'}</button>`}<button class="x" data-act="del-out" data-id="${o.id}" aria-label="Delete ${esc(o.name)}">×</button></div>`).join(''):'<p class="muted small">Nothing added yet. Add rent or board, money for family, and your debit orders.</p>'}
+  </div></div>
+  <div class="panel">
+    <h2 style="font-size:18px">Add one</h2>
+    <label>Name<input class="field" id="oname" placeholder="e.g. Board"></label>
+    <div class="grid2">
+      <label>Amount (R)<input class="field" id="oamt" inputmode="decimal" placeholder="0"></label>
+      <label>When<select class="field" id="owhen"><option value="payday">On payday</option>${Array.from({length:31},(_,i)=>`<option value="${i+1}">On the ${ord(i+1)}</option>`).join('')}</select></label>
+    </div>
+    <label class="radio"><input type="checkbox" id="oauto"> It's a debit order (comes off by itself)</label>
+    <div><button class="btn" data-act="add-out">Add</button></div>
+  </div>`;
+}
+function vGoals(c,m){
+  return `
+  <div class="head"><h2>Savings goals</h2><p class="muted">Each pay, the app works out how much to move to each goal. Move it in your banking app, then tap Done.</p></div>
+  ${m.plans.length?m.plans.map(({g,plan,done,n})=>{
+    const pct=Math.min(100,g.saved/g.target*100);
+    const reached=g.saved>=g.target;
+    return `<div class="panel">
+      <div class="row"><div><div style="font-weight:600">${esc(g.name)}</div><div class="small muted tab">${fmt(g.saved)} of ${fmt(g.target)} · by ${fday(parseYmd(g.by))}</div></div><button class="x" data-act="del-goal" data-id="${g.id}" aria-label="Delete ${esc(g.name)}">×</button></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      ${reached&&!done?'<p class="small" style="color:var(--green);font-weight:600">Reached</p>':
+        done?`<div class="row"><p class="small" style="color:var(--green);font-weight:600">Moved ${fmt(st.cycleSaved[c.key][g.id])} this pay</p><button class="btn quiet" data-act="goal-done" data-id="${g.id}">Undo</button></div>`:
+        `<div class="row"><p class="small tab">${fmt(plan)} this pay <span class="muted">(${n} pay${n===1?'':'s'} left)</span></p><button class="btn" data-act="goal-done" data-id="${g.id}">Done, I moved it</button></div>`}
+    </div>`}).join(''):'<p class="muted">No goals yet. Try an emergency fund, December, or January school costs.</p>'}
+  <div class="panel">
+    <h2 style="font-size:18px">Add a goal</h2>
+    <label>Name<input class="field" id="gname" placeholder="e.g. Emergency fund"></label>
+    <div class="grid2">
+      <label>Amount (R)<input class="field" id="gtarget" inputmode="decimal" placeholder="0"></label>
+      <label>By<input class="field" id="gby" type="date"></label>
+    </div>
+    <div><button class="btn" data-act="add-goal">Add goal</button></div>
+  </div>`;
+}
+function vSetup(){
+  const s=st.settings;
+  const sh=(v,t)=>`<label class="radio"><input type="radio" name="shift" value="${v}" data-set="shift" ${s.shift===v?'checked':''}> ${t}</label>`;
+  return `
+  <div class="head"><h2>Your pay</h2><p class="muted">Everything else is worked out from this.</p></div>
+  <div class="panel">
+    <label>Take-home pay (R)<input class="field" data-set="pay" inputmode="decimal" value="${s.pay||''}" placeholder="0"></label>
+    <label>How often<select class="field" data-set="freq">
+      <option value="monthly" ${s.freq==='monthly'?'selected':''}>Monthly</option>
+      <option value="fortnightly" ${s.freq==='fortnightly'?'selected':''}>Every second week</option>
+      <option value="weekly" ${s.freq==='weekly'?'selected':''}>Weekly</option></select></label>
+    ${s.freq==='monthly'?`<label>Pay day<select class="field" data-set="day">${Array.from({length:31},(_,i)=>`<option value="${i+1}" ${s.day==String(i+1)?'selected':''}>The ${ord(i+1)}</option>`).join('')}<option value="last" ${s.day==='last'?'selected':''}>Last day of the month</option></select></label>`:
+      `<label>Pay day<select class="field" data-set="weekday">${W.map((w,i)=>`<option value="${i}" ${+s.weekday===i?'selected':''}>${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][i]}</option>`).join('')}</select></label>`}
+    ${s.freq==='fortnightly'?`<label>A recent payday<input class="field" type="date" data-set="anchor" value="${s.anchor}"></label>`:''}
+    <label>Time the money lands<input class="field" type="time" data-set="time" value="${s.time}"></label>
+  </div>
+  <div class="panel">
+    <p style="font-weight:600">If payday falls on a weekend or public holiday, I get paid:</p>
+    ${sh('before','The working day before')}${sh('after','The next working day')}${sh('same','On the day anyway')}
+  </div>
+  <div class="panel">
+    <p style="font-weight:600">Demo controls</p>
+    <label>Pretend today is<input class="field" type="date" data-set="demoDate" value="${st.demoDate}"></label>
+    <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ghost" data-act="reset">Load sample numbers</button><button class="btn ghost" data-act="fresh">Start empty</button></div>
+    <p class="small muted">Everything stays in this browser. Nothing is sent anywhere.</p>
+  </div>`;
+}
+
+function render(){
+  const c=cycle();
+  if(st.lastCycleKey&&st.lastCycleKey!==c.key){st.streak=st.lastLeft>=0?st.streak+1:0}
+  st.lastCycleKey=c.key;
+  const m=money(c);
+  st.lastLeft=m.left;save();
+  const v={today:vToday,out:vOut,goals:vGoals,setup:vSetup}[tab](c,m);
+  document.getElementById('app').innerHTML=v;
+  document.getElementById('tabs').innerHTML=[['today','Today'],['out','Out first'],['goals','Goals'],['setup','Setup']].map(([k,t])=>`<button data-act="tab" data-id="${k}" ${tab===k?'aria-current="page"':''}>${t}</button>`).join('');
+}
+const num=id=>{const v=parseFloat(String(document.getElementById(id)?.value||'').replace(/[^\d.,]/g,'').replace(',','.'));return isFinite(v)&&v>0?v:null};
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,id=b.dataset.id,c=cycle();
+  addErr='';
+  if(a==='tab'){tab=id;render();scrollTo(0,0);return}
+  if(a==='add'){
+    const v=num('amt');
+    if(!v){addErr='Type an amount first, then tap the category.';render();document.getElementById('amt').focus();return}
+    lastAdded={id:uid(),amt:v,cat:id,ts:nowMs()};st.spends.push(lastAdded);draft='';
+    render();toast(`Added ${fmt(v)} ${id}`,true);return;
+  }
+  if(a==='undo-add'&&lastAdded){st.spends=st.spends.filter(x=>x.id!==lastAdded.id);lastAdded=null;document.getElementById('toast').hidden=true}
+  if(a==='del-spend')st.spends=st.spends.filter(x=>x.id!==id);
+  if(a==='toggle-paid'){const p=st.paid[c.key]=st.paid[c.key]||[];const i=p.indexOf(id);i<0?p.push(id):p.splice(i,1)}
+  if(a==='del-out')st.out=st.out.filter(o=>o.id!==id);
+  if(a==='add-out'){
+    const name=document.getElementById('oname').value.trim(),amt=num('oamt');
+    if(!name||!amt){toast('Add a name and an amount.');return}
+    st.out.push({id:uid(),name,amount:amt,when:document.getElementById('owhen').value,auto:document.getElementById('oauto').checked});
+  }
+  if(a==='goal-done'){
+    const cs=st.cycleSaved[c.key]=st.cycleSaved[c.key]||{},g=st.goals.find(x=>x.id===id);
+    if(cs[id]!=null){g.saved-=cs[id];delete cs[id]}
+    else{const p=money(c).plans.find(x=>x.g.id===id);cs[id]=p.plan;g.saved+=p.plan;toast(`Saved ${fmt(p.plan)} to ${g.name}`)}
+  }
+  if(a==='del-goal')st.goals=st.goals.filter(g=>g.id!==id);
+  if(a==='add-goal'){
+    const name=document.getElementById('gname').value.trim(),t=num('gtarget'),by=document.getElementById('gby').value;
+    if(!name||!t||!by){toast('Add a name, an amount and a date.');return}
+    st.goals.push({id:uid(),name,target:t,saved:0,by});
+  }
+  if(a==='sweep'){
+    const m=money(c),g=st.goals.find(x=>x.id===document.getElementById('sweepgoal').value);
+    if(g&&m.left>0){g.saved+=m.left;st.spends.push({id:uid(),amt:m.left,cat:'Moved to '+g.name,ts:nowMs()});toast(`Saved ${fmt(m.left)} to ${g.name}`)}
+  }
+  if(a==='got-paid'){if(c.next){delete st.late[c.next.key];st.manual[c.next.key]=nowMs()}}
+  if(a==='late'){st.late[c.prev.key]=true}
+  if(a==='reset'){st=sample();seed();tab='today'}
+  if(a==='fresh'){st=sample();Object.assign(st,{out:[],goals:[],spends:[],streak:0,seed:false,sample:false});st.settings.pay=0;tab='setup'}
+  render();
+});
+document.addEventListener('input',e=>{if(e.target.id==='amt')draft=e.target.value});
+document.addEventListener('keydown',e=>{if(e.target.id==='amt'&&e.key==='Enter'){e.preventDefault()}});
+document.addEventListener('change',e=>{
+  const k=e.target.dataset.set;if(!k)return;
+  let v=e.target.value;
+  if(k==='demoDate'){st.demoDate=v}
+  else{if(k==='pay')v=parseFloat(String(v).replace(/[^\d.]/g,''))||0;st.settings[k]=v}
+  if(k!=='demoDate')st.sample=false;
+  render();
+});
+
+st=load();
+if(!st){st=sample();seed()}
+render();
+</script>
