@@ -21,7 +21,8 @@ export function todayView(l: Ledger, outPaid: Record<string, string[]>, now: num
   if (!cycle) return null;
   const next = nextPay(l, l.cycles, now);
   const { summary, plans } = summaryFor(l, cycle, now, next?.landsAt ?? null);
-  const nextSpendingMoney = l.settings.usualPay - summary.outTotal - summary.saveTotal;
+  const plannedSavings = plans.reduce((a, p) => a + p.plan, 0);
+  const nextSpendingMoney = l.settings.usualPay - summary.outTotal - plannedSavings;
   const cycleDays = next ? Math.max(1, Math.round((next.landsAt - cycle.start) / DAY)) : 30;
   return {
     cycle,

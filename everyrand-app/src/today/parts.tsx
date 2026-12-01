@@ -105,7 +105,7 @@ export function Afford({ summary, nextPaidOn, nextSpendingMoney, normalDaily, no
           ) : null}
         </Card>
       ) : (
-        <T kind="small">Savings and money that goes out first never count as available.</T>
+        <T kind="small">Money that goes out first never counts as available. Savings count once you&apos;ve moved them.</T>
       )}
     </Card>
   );

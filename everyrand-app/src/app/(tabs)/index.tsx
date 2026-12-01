@@ -91,7 +91,7 @@ export default function Today() {
 
       {pendingTotal > 0 && cycle.payConfirmed ? (
         <Card tone="amber">
-          <T><Text style={{ fontFamily: fonts.bodyBold }}>{`Save first: move ${formatRand(pendingTotal)} to savings.`}</Text> {"It's already taken off your spending money."}</T>
+          <T><Text style={{ fontFamily: fonts.bodyBold }}>{`Save first: move ${formatRand(pendingTotal)} to savings.`}</Text> {"It comes off your spending money when you tap Done."}</T>
           <Button title="See goals" kind="ghost" onPress={() => router.navigate('/goals')} />
         </Card>
       ) : null}

@@ -89,7 +89,7 @@ test('summaryFor uses the goal plan for the cycle', () => {
   });
   const r = summaryFor(l, l.cycles[0], at(2026, 12, 1, 10), at(2026, 12, 24, 15));
   expect(r.plans[0]).toMatchObject({ plan: 90000, paysLeft: 1, moved: null });
-  expect(r.summary.spendingMoney).toBe(1450000 - 90000);
+  expect(r.summary.spendingMoney).toBe(1450000); // not moved yet, so not taken off
 });
 
 test('streak', () => {

@@ -30,7 +30,7 @@ export default function OutFirst() {
       </View>
       <Card tone="green">
         <T style={{ fontVariant: ['tabular-nums'] }}>
-          {`${formatRand(incoming)} this pay − ${formatRand(sm.outTotal)} out first − ${formatRand(sm.saveTotal)} savings = `}
+          {`${formatRand(incoming)} this pay − ${formatRand(sm.outTotal)} out first − ${formatRand(sm.saveTotal)} saved = `}
           <Text style={{ fontFamily: fonts.bodyBold }}>{`${formatRand(sm.spendingMoney)} to spend`}</Text>
         </T>
       </Card>

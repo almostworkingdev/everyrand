@@ -61,8 +61,9 @@ export function summaryFor(l: Ledger, cycle: Cycle, now: number, nextLandsAt: nu
     extraIn: sum(l.extras.filter((e) => e.cycleId === cycle.id)),
     carriedIn: cycle.carriedIn,
     outItems: l.outItems,
+    // Savings come off spending money when the user taps "Done, I moved it" (owner's choice).
     // Money moved this pay to a goal that was later deleted still left the account.
-    plans: [...plans.map((p) => p.moved ?? p.plan), sum(inCycle.filter((m) => m.kind === 'plan' && !l.goals.some((g) => g.id === m.goalId)))],
+    plans: [...plans.map((p) => p.moved ?? 0), sum(inCycle.filter((m) => m.kind === 'plan' && !l.goals.some((g) => g.id === m.goalId)))],
     spends: l.spends,
     sweeps: sum(inCycle.filter((m) => m.kind === 'sweep')),
     cycleStart: cycle.start,
@@ -78,11 +79,9 @@ export function currentCycle(cycles: Cycle[]): Cycle | null {
   return open[open.length - 1] ?? null;
 }
 
-/** Freezes a cycle's leftover. Savings that were planned but never marked as moved stay in the leftover. */
+/** Freezes a cycle's leftover. Only savings actually moved were taken off, so unmoved plans are already in it. */
 function close(l: Ledger, cycles: Cycle[], cur: Cycle, at: number): Cycle {
-  const { summary, plans } = summaryFor({ ...l, cycles }, cur, at - 1, null);
-  const unmoved = plans.filter((p) => p.moved === null).reduce((a, p) => a + p.plan, 0);
-  return { ...cur, closedLeft: summary.left + unmoved };
+  return { ...cur, closedLeft: summaryFor({ ...l, cycles }, cur, at - 1, null).summary.left };
 }
 
 /** Closes finished cycles and opens any that are due, in order, carrying leftover or overspend forward. */

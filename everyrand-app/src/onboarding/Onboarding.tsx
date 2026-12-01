@@ -165,7 +165,7 @@ export function Onboarding({ now, onFinish }: { now: number; onFinish: (d: Onboa
             {`You can spend ${formatRand(Math.max(0, preview.summary.safeToday))} a day until ${preview.next ? dayLabel(preview.next.paidOn) : 'payday'}.`}
           </T>
           <T kind="muted">
-            {`That's ${formatRand(preview.summary.left)} after ${formatRand(preview.summary.outTotal)} out first${preview.summary.saveTotal ? ` and ${formatRand(preview.summary.saveTotal)} savings` : ''}. It assumes you haven't spent anything since your last pay; add what you have on the Today screen.`}
+            {`That's ${formatRand(preview.summary.left)} after ${formatRand(preview.summary.outTotal)} out first. Savings come off when you move them. It assumes you haven't spent anything since your last pay; add what you have on the Today screen.`}
           </T>
           <Button title="Start" onPress={() => onFinish(draft)} />
         </View>

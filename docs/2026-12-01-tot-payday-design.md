@@ -207,3 +207,4 @@ The demo's look (green from the R10 note, Bricolage Grotesque for numbers, Instr
 - **Release key:** builds are signed with the owner's own key (kept in `credentials/` and GitHub secrets).
 - **In-app updates:** on launch the app checks `latest.json` on the newest GitHub Release and offers "Update now"; the APK is SHA-256 checked and Android's installer opens. This replaces the earlier "no network calls" constraint: the only network use is this check and download.
 - **Where it went** (spending by category this pay), **past pays** (finished cycles), **edit a spend**.
+- **Savings deduct on Done** (owner, 2026-12-01): planned savings no longer come off spending money on payday. They come off when the user taps "Done, I moved it". "Can I afford it?" counts unmoved savings as available.

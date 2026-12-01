@@ -73,7 +73,7 @@ test('today view numbers', () => {
   const s = useBudget.getState();
   const v = todayView(s.ledger!, s.outPaid, at(2026, 12, 1, 10))!;
   expect(v.next?.paidOn).toBe('2026-12-24');
-  expect(v.summary.spendingMoney).toBe(1450000 - 350000 - 400000);
+  expect(v.summary.spendingMoney).toBe(1450000 - 350000);
   expect(v.plans[0]).toMatchObject({ plan: 400000, moved: null });
   expect(v.late).toBe(false);
 });
@@ -113,8 +113,8 @@ test('editSpend changes amount and category', async () => {
 });
 
 test('deleting a goal keeps money already moved this pay out of spending', async () => {
-  const before = todayView(useBudget.getState().ledger!, {}, Date.now())!.summary.spendingMoney;
   await useBudget.getState().moveToGoal('dec');
+  const before = todayView(useBudget.getState().ledger!, {}, Date.now())!.summary.spendingMoney;
   await useBudget.getState().deleteGoal('dec');
   expect(todayView(useBudget.getState().ledger!, {}, Date.now())!.summary.spendingMoney).toBe(before);
 });
@@ -128,4 +128,13 @@ test('extra money added before "Not paid yet?" stays visible', async () => {
   const v = todayView(l, {}, Date.now())!;
   expect(v.cycle.payKey).toBe('2026-11-25');
   expect(l.extras.every((e) => e.cycleId === v.cycle.id)).toBe(true);
+});
+
+test('savings come off spending money only when moved (Done)', async () => {
+  const before = todayView(useBudget.getState().ledger!, {}, Date.now())!.summary;
+  expect(before.spendingMoney).toBe(1450000 - 350000);
+  await useBudget.getState().moveToGoal('dec');
+  const after = todayView(useBudget.getState().ledger!, {}, Date.now())!.summary;
+  expect(after.spendingMoney).toBe(1450000 - 350000 - 400000);
+  expect(after.left).toBe(before.left - 400000);
 });
